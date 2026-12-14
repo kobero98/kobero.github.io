@@ -14,7 +14,7 @@ location: "Rome, Italy"
 
 ### 09 Dicembre 2026 — Seconda lezione
 - Ripasso su Stringhe, maschere di bit e Inizio lettura CSV. 
-- [Slide](/files/tutoraggioFoI2627/lezione2lezione2/lezione2.pdf)
+- [Slide](/files/tutoraggioFoI2627/lezione2/lezione2.pdf)
 - codici:
     -   [Esercizi](/files/tutoraggioFoI2627/lezione2/esercizi.zip)
 
