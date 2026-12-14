@@ -1,0 +1,1371 @@
+% =====================================================================
+%  Tutoraggio di Fondamenti di Informatica - Lezione #1
+%  Ripasso (ambiente, struttura di un programma C, tipi, puntatori,
+%  stringhe, passaggio dei parametri) + esercizi graduali.
+%
+%  Compilazione: dalla cartella principale lanciare  ./compile
+%  Versione senza soluzioni (per gli studenti):     ./compile --studenti
+% =====================================================================
+\documentclass[11pt]{beamer}
+
+% --- Tema: stesso stile delle slide del tutoraggio di S.O. -----------
+\usetheme{Madrid}
+\usecolortheme[RGB={0,100,50}]{structure}
+\setbeamertemplate{blocks}[rounded][shadow=true]
+\usefonttheme{structurebold}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage[scaled=0.9]{inconsolata}
+\usepackage{amssymb}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+% --- Soluzioni: incluse di default, escluse con ./compile --studenti --
+\newif\ifsoluzioni
+\soluzionitrue
+\ifdefined\nosoluzioni \soluzionifalse \fi
+
+% --- Colori e stili per il codice ------------------------------------
+\definecolor{tvgreen}{RGB}{0,100,50}
+\definecolor{codebg}{RGB}{245,248,246}
+\definecolor{codecomment}{RGB}{120,120,120}
+\definecolor{codestring}{RGB}{170,60,20}
+\definecolor{termbg}{RGB}{40,44,52}
+
+\lstdefinestyle{c}{
+  language=C,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{tvgreen}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestring},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{tvgreen!40},
+  showstringspaces=false,
+  tabsize=4,
+  breaklines=true,
+  columns=fullflexible, keepspaces=true,
+  morekeywords={size_t,NULL},
+  literate={à}{{\`a}}1 {è}{{\`e}}1 {é}{{\'e}}1 {ì}{{\`i}}1 {ò}{{\`o}}1 {ù}{{\`u}}1
+}
+\lstdefinestyle{term}{
+  language={},
+  basicstyle=\ttfamily\scriptsize\color{white},
+  backgroundcolor=\color{termbg},
+  frame=single, rulecolor=\color{termbg},
+  showstringspaces=false,
+  columns=fullflexible, keepspaces=true,
+  literate={à}{{\`a}}1 {è}{{\`e}}1 {é}{{\'e}}1 {ì}{{\`i}}1 {ò}{{\`o}}1 {ù}{{\`u}}1
+}
+\lstset{style=c}
+
+% Codice inline
+\newcommand{\code}[1]{\texttt{\color{tvgreen!70!black}#1}}
+% Difficolta' degli esercizi
+\newcommand{\livello}[1]{\textcolor{orange}{\foreach \i in {1,...,#1}{$\bigstar$}}}
+% Soluzione presa direttamente dal file .c in esercizi/
+\newcommand{\sol}[2][]{\lstinputlisting[#1]{esercizi/#2}}
+
+% --- Informazioni ----------------------------------------------------
+\title[Tutoraggio FdI]{Tutoraggio di Fondamenti di Informatica}
+\author[]{Matteo Federico\\Lezione \#1}
+\institute[Università di Roma - Tor Vergata]{}
+\date[]{}
+\titlegraphic{\includegraphics[width=0.45\textwidth]{img/logo_torvergata.png}}
+\logo{\includegraphics[height=0.35cm]{img/logo_torvergata.png}}
+
+\begin{document}
+
+% =====================================================================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Who am I?}
+  \begin{columns}[c]
+    \begin{column}{0.57\textwidth}
+      \small
+      Studente di dottorato in ``Computer science, Geoinformation and localization''
+      presso l'università degli studi di Roma - Tor Vergata.\\
+      Ricercatore presso CNIT - Consorzio nazionale interuniversitario per le
+      telecomunicazioni.\\
+      Ambiti di ricerca:
+      \begin{itemize}
+        \item Programmazione concorrente in macchine a memoria condivisa.
+        \item Metodi di sincronizzazione per accesso a strutture dati di livello kernel.
+        \item Sviluppo di soluzioni difensive nell'ambito di analisi del traffico dati
+      \end{itemize}
+      Potete contattarmi: matteo.federico@uniroma2.it
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{img/foto.jpg}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Cosa faremo oggi}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Parte 1 -- Ripasso ($\sim$30')}
+        \begin{itemize}
+          \item L'ambiente: vim, gcc, terminale
+          \item Com'è fatto un programma C
+          \item Tipi di dato
+          \item Puntatori
+          \item Stringhe
+          \item Passaggio dei parametri:\\ per valore e per indirizzo
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Parte 2 -- Esercizi ($\sim$60')}
+        Esercizi \alert{insieme}, dal più semplice al più difficile:\par
+        \medskip
+        \livello{1} riscaldamento\\
+        \livello{2} puntatori e funzioni\\
+        \livello{3} stringhe\\
+        \livello{4} verso l'esame
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vfill
+  \centering
+  \small Non esistono domande stupide: se qualcosa non è chiaro, \alert{chiedete!}
+\end{frame}
+
+% =====================================================================
+\section{L'ambiente}
+% =====================================================================
+\begin{frame}[fragile]{L'ambiente di lavoro: scrivo, compilo, eseguo}
+  \centering
+  \begin{tikzpicture}[node distance=1.5cm,
+      box/.style={draw=tvgreen, fill=tvgreen!10, rounded corners, minimum width=1.9cm, minimum height=0.7cm, font=\scriptsize\ttfamily},
+      arr/.style={-{Stealth}, thick, tvgreen}]
+    \node[box] (src) {es1.c};
+    \node[box, right=of src] (exe) {es1};
+    \node[box, right=of exe] (out) {output};
+    \draw[arr] (src) -- node[above, font=\tiny\ttfamily]{gcc} (exe);
+    \draw[arr] (exe) -- node[above, font=\tiny\ttfamily]{./es1} (out);
+    \draw[arr] ($(src.west)+(-1.1,0)$) -- node[above, font=\tiny\ttfamily]{vim} (src.west);
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+  \begin{columns}[T]
+    \begin{column}{0.36\textwidth}
+      \begin{block}{Editor: vim}
+        \scriptsize
+        \code{vim es1.c} apre il file\\[2pt]
+        \code{i} \quad modalità scrittura\\
+        \code{ESC} \,torna ai comandi\\
+        \code{:w} \quad salva\\
+        \code{:q} \quad esce\\
+        \code{:wq} \,salva ed esce\\
+        \code{:q!} \,esce \alert{senza} salvare
+      \end{block}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \begin{block}{Compilatore: gcc}
+        \scriptsize
+        \code{gcc -Wall es1.c -o es1}\\[2pt]
+        \code{-Wall} mostra tutti i warning (\alert{leggeteli!}),
+        \code{-o} nome dell'eseguibile (default \code{a.out}),
+        \code{-g} info per il debug, \code{-lm} se usate \code{math.h}
+      \end{block}
+      \begin{block}{Esecuzione}
+        \scriptsize
+        \code{./es1} \quad lancia il programma (\code{./} = ``cartella corrente'')\\
+        \code{echo \$?} \,mostra il valore restituito dal \code{main}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Muoversi nel terminale}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}ll@{}}
+        \code{pwd}             & dove mi trovo?\\
+        \code{ls} / \code{ls -l} & cosa c'è qui? (dettagli)\\
+        \code{cd cartella}     & entro in una cartella\\
+        \code{cd ..}           & torno alla cartella padre\\
+        \code{cd} / \code{cd \textasciitilde} & torno nella mia home\\
+        \code{mkdir nome}      & creo una cartella\\
+        \code{cp a b}          & copio il file \code{a} in \code{b}\\
+        \code{mv a b}          & sposto/rinomino \code{a} in \code{b}\\
+        \code{rm file}         & cancello (\alert{per sempre!})\\
+        \code{cat file}        & stampo il contenuto\\
+        \code{man comando}     & il manuale (anche \code{man strlen}!)\\
+      \end{tabular}
+
+      \medskip
+      \textbf{Trucchi:} \code{TAB} completa i nomi,
+      $\uparrow$ richiama i comandi precedenti, \code{Ctrl+C} interrompe un programma.
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{block}{Per allenarsi giocando}
+        \scriptsize
+        \textbf{unix dungeon}\\
+        \url{https://github.com/rnatella/unix_dungeon}\\
+        un gioco di $\sim$15 minuti per imparare la shell
+        \medskip
+
+        \textbf{GameShell}\\
+        \url{https://github.com/phyver/GameShell}\\
+        40 missioni sui comandi della shell
+        \medskip
+
+        \textbf{Bandit}\\
+        \url{https://overthewire.org/wargames/bandit/}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Struttura di un programma C}
+% =====================================================================
+\begin{frame}[fragile]{Com'è fatto un programma C}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+\begin{lstlisting}
+#include <stdio.h>      // 1. librerie
+#define MAX 100         //    costanti
+
+int quadrato(int x);    // 2. prototipo
+
+int main() {            // 3. main
+    int n = 5;
+    printf("%d\n", quadrato(n));
+    return 0;
+}
+
+int quadrato(int x) {   // 4. definizione
+    return x * x;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      \begin{enumerate}
+        \item \code{\#include} il preprocessore ``incolla'' il file header, che contiene
+              i \alert{prototipi} delle funzioni di libreria:
+              \begin{itemize}\scriptsize
+                \item \code{stdio.h}: \code{printf}, \code{scanf}
+                \item \code{string.h}: \code{strlen}, \code{strcpy}, \dots
+                \item \code{math.h}: \code{sqrt}, \code{pow} (+ \code{-lm})
+              \end{itemize}
+        \item \textbf{Prototipo}: dichiaro la funzione \alert{prima} di usarla
+              (nome, parametri, tipo di ritorno)
+        \item \textbf{main}: il punto di partenza
+        \item \textbf{Definizione}: il corpo della funzione
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}[fragile]{Perché ci deve essere il \texttt{main}?}
+  \begin{block}{Il main è il punto di ingresso (entry point)}
+    Quando lanciate \code{./es1} il sistema operativo carica il programma
+    e \alert{inizia ad eseguire dal \code{main}}. Da lì vengono chiamate tutte le altre funzioni.
+  \end{block}
+  \begin{itemize}
+    \item Ce ne deve essere \textbf{esattamente uno}.
+    \item Senza main il \alert{linker} si arrabbia:
+\begin{lstlisting}[style=term]
+undefined reference to 'main'
+\end{lstlisting}
+    \item \code{return 0;} restituisce un valore \alert{al sistema operativo}:
+          \code{0} = tutto ok, diverso da \code{0} = errore (\code{echo \$?} per vederlo).
+    \item Può ricevere gli argomenti da riga di comando:\\
+          \code{int main(int argc, char *argv[])} \quad (\code{./prog ciao} $\Rightarrow$ \code{argv[1]} = \code{"ciao"})
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{Tipi di dato}
+% =====================================================================
+\begin{frame}{Tipi di dato}
+  \centering
+  \small
+  \begin{tabular}{llcll}
+    \hline
+    \textbf{Tipo} & \textbf{Cosa contiene} & \textbf{Byte*} & \textbf{Esempio} & \textbf{printf / scanf}\\
+    \hline
+    \code{char}   & un carattere (è un numero!) & 1 & \code{'a'}    & \code{\%c}\\
+    \code{int}    & intero                      & 4 & \code{42}     & \code{\%d}\\
+    \code{float}  & numero con virgola          & 4 & \code{3.14f}  & \code{\%f}\\
+    \code{double} & virgola, doppia precisione  & 8 & \code{3.14}   & \code{\%f} / \code{\%lf}\\
+    \code{char[]} & stringa                     & n+1 & \code{"ciao"} & \code{\%s}\\
+    \code{int *}  & indirizzo (puntatore)       & 8 & \code{\&x}    & \code{\%p}\\
+    \hline
+  \end{tabular}
+
+  \raggedright
+  \vspace{0.1cm}
+  {\tiny * dimensioni tipiche su Linux 64 bit: verificatele con \code{sizeof(tipo)}}
+
+  \medskip
+  \begin{itemize}
+    \item Modificatori: \code{unsigned} (solo positivi), \code{short}, \code{long}
+    \item Il C è \alert{fortemente tipizzato}: ogni variabile ha un tipo, deciso alla dichiarazione
+    \item Una variabile non inizializzata contiene \alert{spazzatura}: \code{int x;} $\neq$ \code{int x = 0;}
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\begin{frame}[fragile]{Occhio a\dots}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Divisione tra interi}
+\begin{lstlisting}
+int a = 7, b = 2;
+printf("%d\n", a / b);   // 3 !
+printf("%f\n", a / 2.0); // 3.5
+printf("%f\n", (double)a / b); // 3.5
+\end{lstlisting}
+        \scriptsize Se \alert{entrambi} gli operandi sono interi, la parte decimale si perde.
+        Si risolve con un \textbf{cast}: \code{(double)a}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{I caratteri sono numeri}
+\begin{lstlisting}
+char c = 'A';
+printf("%d\n", c);       // 65
+printf("%c\n", c + 1);   // B
+printf("%d\n", 'a'-'A'); // 32
+printf("%d\n", '7'-'0'); // 7
+\end{lstlisting}
+        \scriptsize Tabella ASCII: \code{'0'} (48) $\neq$ \code{0} e \code{'\textbackslash 0'}.
+        Le lettere sono consecutive: utile negli esercizi!
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Puntatori}
+% =====================================================================
+\begin{frame}{La memoria e gli indirizzi}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item La memoria è un grande \alert{array di byte}: ogni byte ha un \textbf{indirizzo}
+        \item Ogni variabile ha: \textbf{nome}, \textbf{tipo}, \textbf{valore} e \textbf{indirizzo}
+        \item Un \textbf{puntatore} è una variabile che contiene \alert{l'indirizzo} di un'altra variabile
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          cell/.style={draw=tvgreen, minimum width=1.6cm, minimum height=0.6cm, font=\scriptsize\ttfamily},
+          addr/.style={font=\tiny\ttfamily, text=gray},
+          vname/.style={font=\scriptsize\ttfamily\bfseries, text=tvgreen}]
+        \node[cell, fill=tvgreen!15] (a) at (0,0) {5};
+        \node[cell] (x) at (0,-0.6) {...};
+        \node[cell] (y) at (0,-1.2) {...};
+        \node[cell, fill=orange!20] (p) at (0,-1.8) {0x7ffc10};
+        \node[addr, left=0.1cm of a] (aa) {0x7ffc10};
+        \node[addr, left=0.1cm of x] {0x7ffc14};
+        \node[addr, left=0.1cm of y] {0x7ffc18};
+        \node[addr, left=0.1cm of p] (pa) {0x7ffc20};
+        \node[vname, left=0.1cm of aa] {a};
+        \node[vname, left=0.1cm of pa] {p};
+        \draw[-{Stealth}, thick, orange] (p.east) -- ++(0.4,0) |- (a.east);
+      \end{tikzpicture}
+
+      \vspace{0.2cm}
+      \code{int a = 5;}\\
+      \code{int *p = \&a;}\\
+      {\scriptsize ``\code{p} punta ad \code{a}''}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}[fragile]{Gli operatori \texttt{\&} e \texttt{*}}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+\begin{lstlisting}
+int a = 5;
+int *p = NULL;  // puntatore a int
+
+p = &a;         // p = indirizzo di a
+*p = 10;        // scrivo DOVE punta p
+
+printf("%d\n", a);   // 10
+printf("%d\n", *p);  // 10
+printf("%p\n", p);   // 0x7ffc...
+printf("%p\n", &a);  // stesso!
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Riassunto}
+        \scriptsize
+        \code{\&a} \quad ``indirizzo di \code{a}''\\[3pt]
+        \code{int *p} \quad nella \alert{dichiarazione}: ``\code{p} è un puntatore a int''\\[3pt]
+        \code{*p} \quad nelle \alert{espressioni}: ``il valore puntato da \code{p}'' (dereferenziazione)
+      \end{block}
+      \begin{alertblock}{Attenzione}
+        \scriptsize
+        Inizializzate sempre i puntatori (\code{= NULL}).\\
+        Dereferenziare un puntatore non valido $\Rightarrow$ \code{Segmentation fault}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}[fragile]{Puntatori e array}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+\begin{lstlisting}
+int v[4] = {10, 20, 30, 40};
+int *p = v;      // = &v[0]
+
+printf("%d\n", v[2]);     // 30
+printf("%d\n", *(p + 2)); // 30
+p++;             // avanza di sizeof(int)
+printf("%d\n", *p);       // 20
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          cell/.style={draw=tvgreen, fill=tvgreen!10, minimum width=0.9cm, minimum height=0.6cm, font=\scriptsize\ttfamily}]
+        \foreach \val [count=\i from 0] in {10,20,30,40} {
+          \node[cell] (c\i) at (\i*0.9,0) {\val};
+          \node[font=\tiny\ttfamily, below=0.05cm of c\i] {v[\i]};
+        }
+        \node[font=\scriptsize\ttfamily, orange, above=0.5cm of c0] (p0) {p};
+        \draw[-{Stealth}, thick, orange] (p0) -- (c0);
+        \node[font=\scriptsize\ttfamily, orange, above=0.5cm of c1] (p1) {p+1};
+        \draw[-{Stealth}, thick, orange, dashed] (p1) -- (c1);
+        \node[font=\scriptsize\ttfamily, orange, above=0.5cm of c2] (p2) {p+2};
+        \draw[-{Stealth}, thick, orange, dashed] (p2) -- (c2);
+      \end{tikzpicture}
+
+      \vspace{0.3cm}
+      \begin{block}{Regola d'oro}
+        \centering
+        \code{v[i]} $\equiv$ \code{*(v + i)}\\[2pt]
+        \scriptsize il nome dell'array è l'indirizzo del suo primo elemento
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Stringhe}
+% =====================================================================
+\begin{frame}[fragile]{Le stringhe}
+  \begin{block}{Una stringa è un array di \texttt{char} terminato da \texttt{'\textbackslash 0'}}
+    \centering
+    \begin{tikzpicture}[
+        cell/.style={draw=tvgreen, fill=tvgreen!10, minimum width=0.8cm, minimum height=0.6cm, font=\small\ttfamily}]
+      \foreach \ch [count=\i from 0] in {c,i,a,o} {
+        \node[cell] (s\i) at (\i*0.8,0) {'\ch'};
+        \node[font=\tiny\ttfamily, below=0.05cm of s\i] {s[\i]};
+      }
+      \node[cell, fill=orange!25] (s4) at (4*0.8,0) {'\textbackslash 0'};
+      \node[font=\tiny\ttfamily, below=0.05cm of s4] {s[4]};
+      \node[font=\scriptsize, right=0.3cm of s4, text width=3.2cm] {terminatore: il valore numerico \code{0}};
+    \end{tikzpicture}
+  \end{block}
+\begin{lstlisting}
+char s[] = "ciao";       // 5 byte: il '\0' lo mette il compilatore
+char t[10] = "ciao";     // 10 byte, usati 5
+char u[] = {'c','i','a','o','\0'};  // equivalente a s
+
+for (i = 0; s[i] != '\0'; i++)      // il modo tipico di scorrerla
+    printf("%c", s[i]);
+\end{lstlisting}
+  \small Il \code{'\textbackslash 0'} è l'\alert{unico modo} per sapere dove finisce la stringa:
+  senza, \code{printf} e \code{strlen} continuano a leggere memoria a caso!
+\end{frame}
+
+% =====================================================================
+\begin{frame}[fragile]{Leggere e stampare stringhe}
+\begin{lstlisting}
+char nome[50];
+scanf("%s", nome);        // NIENTE &: nome e' gia' un indirizzo!
+scanf("%49s", nome);      // meglio: al massimo 49 caratteri (+ '\0')
+scanf("%[^\n]", nome);    // legge tutta la riga, spazi compresi
+printf("%s\n", nome);     // stampa la stringa
+printf("%c\n", nome[0]);  // stampa un carattere
+\end{lstlisting}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Perché \texttt{\&x} ma non \texttt{\&nome}?}
+        \scriptsize
+        \code{scanf} deve sapere \alert{dove} scrivere.\\
+        \code{x} è un int $\Rightarrow$ serve \code{\&x}.\\
+        \code{nome} è un array $\Rightarrow$ è già l'indirizzo di \code{nome[0]}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Attenzione}
+        \scriptsize
+        \code{\%s} si ferma al primo \alert{spazio}.\\
+        Se scrivete più caratteri della dimensione dell'array $\Rightarrow$
+        \alert{buffer overflow}.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}[fragile]{Funzioni utili: \texttt{<string.h>}}
+  \centering
+  \small
+  \begin{tabular}{ll}
+    \hline
+    \code{strlen(s)}       & lunghezza (senza contare il \code{'\textbackslash 0'})\\
+    \code{strcpy(dst, src)} & copia \code{src} in \code{dst}\\
+    \code{strcat(dst, src)} & concatena \code{src} in fondo a \code{dst}\\
+    \code{strcmp(s1, s2)}  & confronta: ritorna \alert{\code{0} se uguali}\\
+    \code{strchr(s, c)}    & puntatore alla prima occorrenza di \code{c} (o \code{NULL})\\
+    \hline
+  \end{tabular}
+
+  \raggedright
+  \medskip
+  \begin{alertblock}{Errori classici}
+\begin{lstlisting}
+if (s1 == s2)          // SBAGLIATO: confronta gli INDIRIZZI
+if (strcmp(s1, s2) == 0)   // giusto: confronta i caratteri
+
+s1 = s2;               // SBAGLIATO (con gli array non compila)
+strcpy(s1, s2);        // giusto: copia carattere per carattere
+\end{lstlisting}
+  \end{alertblock}
+\end{frame}
+
+% =====================================================================
+\section{Passaggio dei parametri}
+% =====================================================================
+\begin{frame}[fragile]{Passaggio per valore}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+\begin{lstlisting}
+void incrementa(int x) {
+    x = x + 1;   // modifica la COPIA
+}
+
+int main() {
+    int a = 5;
+    incrementa(a);
+    printf("%d\n", a);   // 5 !!
+    return 0;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          fbox/.style={draw=tvgreen, rounded corners, minimum width=2.6cm, minimum height=1.1cm, anchor=north},
+          cell/.style={draw=tvgreen, fill=tvgreen!10, minimum width=0.9cm, minimum height=0.5cm, font=\scriptsize\ttfamily}]
+        \node[fbox, label={[font=\scriptsize\ttfamily]above:main}] (m) at (0,0) {};
+        \node[cell] (a) at ($(m.center)+(0.4,0)$) {5};
+        \node[font=\scriptsize\ttfamily] at ($(m.center)+(-0.6,0)$) {a};
+        \node[fbox, label={[font=\scriptsize\ttfamily]above:incrementa}] (f) at (0,-1.8) {};
+        \node[cell, fill=orange!20] (x) at ($(f.center)+(0.4,0)$) {5$\to$6};
+        \node[font=\scriptsize\ttfamily] at ($(f.center)+(-0.6,0)$) {x};
+        \draw[-{Stealth}, thick, dashed, gray] (a.east) to[bend left=40] node[right, font=\tiny]{copia} (x.east);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \medskip
+  \begin{block}{In C gli argomenti sono sempre passati per valore}
+    La funzione riceve una \alert{copia} del valore: qualsiasi modifica resta dentro la funzione
+    e sparisce quando la funzione termina.
+  \end{block}
+\end{frame}
+
+% =====================================================================
+\begin{frame}[fragile]{Passaggio per indirizzo}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+\begin{lstlisting}
+void incrementa(int *x) {
+    *x = *x + 1;  // modifica l'ORIGINALE
+}
+
+int main() {
+    int a = 5;
+    incrementa(&a);      // passo l'indirizzo
+    printf("%d\n", a);   // 6
+    return 0;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          fbox/.style={draw=tvgreen, rounded corners, minimum width=2.6cm, minimum height=1.1cm, anchor=north},
+          cell/.style={draw=tvgreen, fill=tvgreen!10, minimum width=0.9cm, minimum height=0.5cm, font=\scriptsize\ttfamily}]
+        \node[fbox, label={[font=\scriptsize\ttfamily]above:main}] (m) at (0,0) {};
+        \node[cell] (a) at ($(m.center)+(0.4,0)$) {5$\to$6};
+        \node[font=\scriptsize\ttfamily] at ($(m.center)+(-0.6,0)$) {a};
+        \node[fbox, label={[font=\scriptsize\ttfamily]above:incrementa}] (f) at (0,-1.8) {};
+        \node[cell, fill=orange!20] (x) at ($(f.center)+(0.4,0)$) {\&a};
+        \node[font=\scriptsize\ttfamily] at ($(f.center)+(-0.6,0)$) {x};
+        \draw[-{Stealth}, thick, orange] (x.east) to[bend right=40] node[right, font=\tiny]{punta} (a.east);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \medskip
+  \begin{block}{Si passa (per valore!) l'indirizzo della variabile}
+    \small
+    La funzione riceve una copia dell'\alert{indirizzo}: con \code{*x} raggiunge la variabile originale.
+    È lo stesso motivo per cui scriviamo \code{scanf("\%d", \&a)}.
+  \end{block}
+\end{frame}
+
+% =====================================================================
+\begin{frame}[fragile]{Passaggio per indirizzo: cosa viene copiato?}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+\begin{lstlisting}
+void f(int *x) {
+    *x = 10;    // passo 2
+    x = NULL;   // passo 3
+}
+
+int main() {
+    int a = 5;
+    f(&a);      // passo 1
+    printf("%d\n", a); // 10
+    return 0;
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          fbox/.style={draw=tvgreen, rounded corners, minimum width=4.2cm, minimum height=1.0cm},
+          cell/.style={draw=tvgreen, fill=tvgreen!10, minimum width=1.4cm, minimum height=0.55cm, font=\scriptsize\ttfamily},
+          addr/.style={font=\tiny\ttfamily, text=gray},
+          vname/.style={font=\scriptsize\ttfamily\bfseries, text=tvgreen}]
+        % stack frame di main
+        \node[fbox, label={[font=\scriptsize\ttfamily]above:main}] (m) at (0,0) {};
+        \node[vname] at (-1.6,0) {a};
+        \node[cell] (a) at (-0.3,0) {\alt<2->{\textcolor{red}{\textbf{10}}}{5}};
+        \node[addr] at (1.35,0) {ind. 0x1000};
+        % stack frame di f
+        \node[fbox, label={[font=\scriptsize\ttfamily]below:f}] (f) at (0,-2.3) {};
+        \node[vname] at (-1.6,-2.3) {x};
+        \node[cell, fill=orange!20] (x) at (-0.3,-2.3) {\alt<3>{\textcolor{red}{\textbf{NULL}}}{0x1000}};
+        \node[addr] at (1.35,-2.3) {ind. 0x2000};
+        % passo 1: copia del valore &a dentro x
+        \only<1>{\draw[-{Stealth}, thick, dashed, gray] (1.35,-0.2) to[bend left=30]
+                   node[right, font=\tiny, align=left]{copia del\\valore \&a} (1.35,-2.1);}
+        % x punta ad a (passi 1 e 2)
+        \only<1-2>{\draw[-{Stealth}, very thick, orange] (x.north) -- node[left, font=\tiny]{punta} (a.south);}
+        % passo 3: x non punta piu' ad a
+        \only<3>{\draw[-{Stealth}, very thick, orange!40, dashed] (x.north) -- ++(0,0.6)
+                   node[above, font=\tiny, text=orange]{x non punta più ad a};}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \vspace{0.2cm}
+  \begin{block}{\only<1>{Passo 1 -- \texttt{f(\&a)}}\only<2>{Passo 2 -- \texttt{*x = 10}}\only<3>{Passo 3 -- \texttt{x = NULL}}}
+    \small
+    \only<1>{Viene passata una \alert{copia}, ma la copia è un \alert{indirizzo}: \code{x} è una
+             variabile \emph{nuova} (sta in 0x2000) che contiene 0x1000, l'indirizzo di \code{a}.}%
+    \only<2>{\code{*x} significa ``la cella all'indirizzo contenuto in \code{x}'', cioè 0x1000.
+             Si modifica la \alert{memoria puntata}, quindi \code{a} diventa 10.
+             Il valore di \code{x} \alert{non cambia}.}%
+    \only<3>{Qui si modifica il \alert{valore di \code{x}}, cioè solo la copia dell'indirizzo:
+             \code{a} non se ne accorge e vale ancora 10. Alla fine di \code{f}, \code{x} sparisce.}
+  \end{block}
+  \centering\scriptsize
+  \code{*x = ...} modifica la variabile del chiamante \qquad
+  \code{x = ...} modifica solo la copia locale
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Per valore o per indirizzo? Riassunto}
+  \centering
+  \small
+  \begin{tabular}{p{0.44\textwidth}p{0.44\textwidth}}
+    \hline
+    \textbf{Per valore} \code{f(int x)} & \textbf{Per indirizzo} \code{f(int *x)}\\
+    \hline
+    si chiama con \code{f(a)} & si chiama con \code{f(\&a)}\\
+    la funzione lavora su una copia & la funzione lavora sull'originale\\
+    \code{a} non può cambiare & \code{a} può cambiare\\
+    \hline
+  \end{tabular}
+
+  \raggedright
+  \medskip
+  \begin{block}{Quando uso i puntatori?}
+    \begin{itemize}
+      \item Quando la funzione deve \alert{modificare} una variabile del chiamante
+      \item Quando devo ``restituire'' \alert{più di un valore} (\code{return} ne restituisce uno solo)
+      \item \textbf{Array e stringhe} sono \alert{sempre} passati come indirizzo:\\
+            \code{void f(char s[])} $\equiv$ \code{void f(char *s)} $\Rightarrow$ la funzione può modificarli!
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+% =====================================================================
+\section{Esercizi}
+% =====================================================================
+\begin{frame}[fragile]{Ora tocca a voi!}
+  \begin{block}{Come lavoriamo}
+\begin{lstlisting}[style=term]
+$ mkdir tutoraggio1 && cd tutoraggio1
+$ vim es01.c
+$ gcc -Wall es01.c -o es01
+$ ./es01
+\end{lstlisting}
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Livelli}
+        \small
+        \livello{1} riscaldamento\\
+        \livello{2} puntatori e funzioni\\
+        \livello{3} stringhe\\
+        \livello{4} verso l'esame
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Consigli}
+        \scriptsize
+        \begin{itemize}
+          \item Prima pensate, poi scrivete (anche su carta)
+          \item Compilate \alert{spesso}, un pezzo alla volta
+          \item Leggete gli errori dall'\alert{alto}: il primo è quello vero
+          \item Bloccati? Aggiungete delle \code{printf}
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 1 -- Il primo programma \hfill \livello{1}}
+  \begin{block}{Testo}
+    Scrivere un programma che chieda all'utente il suo \textbf{nome} e la sua \textbf{età},
+    e stampi un saluto con l'età che avrà tra 10 anni.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Come ti chiami? Mario
+Quanti anni hai? 20
+Ciao Mario! Tra 10 anni avrai 30 anni.
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Domanda:} perché nella \code{scanf} l'età vuole la \code{\&} e il nome no?
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 1 -- Soluzione}
+  \sol[firstline=4]{es01_ciao.c}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 2 -- Tipi e divisione \hfill \livello{1}}
+  \begin{block}{Testo}
+    \begin{enumerate}
+      \item Stampare quanti byte occupano \code{char}, \code{int}, \code{float}, \code{double},
+            \code{int *} e \code{char *} (operatore \code{sizeof}, formato \code{\%zu}).
+      \item Leggere tre interi e stamparne la \textbf{media}. Provate con \code{1 2 2}:
+            il risultato è corretto?
+    \end{enumerate}
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Inserisci tre interi: 1 2 2
+media (int)    = 1
+media (double) = 1.67
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Domanda:} perché un \code{char *} occupa quanto un \code{int *}?
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 2 -- Soluzione}
+  \sol[firstline=4, basicstyle=\ttfamily\tiny]{es02_tipi.c}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 3 -- Caratteri e codici ASCII \hfill \livello{1}}
+  \begin{block}{Testo}
+    Leggere un carattere e stamparne il \textbf{codice ASCII}. Poi:
+    \begin{itemize}
+      \item se è una lettera minuscola, stampare la corrispondente \textbf{maiuscola}
+      \item se è una cifra, stamparne il \textbf{valore numerico} (\code{'7'} $\to$ \code{7})
+    \end{itemize}
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Inserisci un carattere: a      Inserisci un carattere: 7
+'a' ha codice ASCII 97         '7' ha codice ASCII 55
+in maiuscolo: A                e' la cifra 7
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimento:} la variabile è la stessa, cambia solo come la stampate: \code{\%c} o \code{\%d}.
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 3 -- Soluzione}
+  \sol[firstline=5]{es03_ascii.c}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 4 -- Cosa stampa? \hfill \livello{2}}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+\begin{lstlisting}
+int a = 10, b = 20;
+int *p = &a;
+int *q = &b;
+
+*p = *p + 5;
+printf("a = %d, b = %d\n", a, b);
+
+p = q;
+*p = 0;
+printf("a = %d, b = %d\n", a, b);
+
+*q = a * 2;
+printf("a = %d, b = %d, *p = %d\n",
+       a, b, *p);
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Testo}
+        \small
+        Senza usare il computer: cosa stampa questo frammento?\\[4pt]
+        Disegnate le ``scatole'' delle variabili e le frecce dei puntatori,
+        poi verificate compilando.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}[fragile]{Esercizio 4 -- Soluzione}
+\begin{lstlisting}[style=term]
+a = 15, b = 20
+a = 15, b = 0
+a = 15, b = 30, *p = 30
+\end{lstlisting}
+  \begin{itemize}
+    \item \code{*p = *p + 5} \quad \code{p} punta ad \code{a} $\Rightarrow$ \code{a} diventa 15
+    \item \code{p = q} \quad copia l'\alert{indirizzo}: ora \code{p} punta a \code{b} (\code{a} non cambia!)
+    \item \code{*p = 0} \quad $\Rightarrow$ \code{b} diventa 0
+    \item \code{*q = a * 2} \quad $\Rightarrow$ \code{b} = 30, e \code{*p} vale 30 perché \code{p} e \code{q} puntano entrambi a \code{b}
+  \end{itemize}
+  \small File completo: \code{esercizi/es04\_cosa\_stampa.c}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 5 -- Cosa stampa? (array) \hfill \livello{2}}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}
+int v[5] = {10, 20, 30, 40, 50};
+int *p = v;
+
+printf("%d\n", *p);
+p = p + 2;
+printf("%d\n", *p);
+printf("%d\n", *(p + 1));
+printf("%d\n", *p + 1);
+p[1] = 0;
+printf("%d\n", v[3]);
+printf("%ld\n", p - v);
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Testo}
+        \small
+        Senza usare il computer: cosa stampa questo frammento?\\[4pt]
+        Disegnate l'array e spostate la ``freccia'' \code{p} a ogni istruzione.
+      \end{block}
+      \begin{alertblock}{Occhio}
+        \small
+        \code{*(p + 1)} e \code{*p + 1} \alert{non} sono la stessa cosa!
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}[fragile]{Esercizio 5 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.2\textwidth}
+\begin{lstlisting}[style=term]
+10
+30
+40
+31
+0
+2
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.78\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \code{p = v} \quad \code{p} punta a \code{v[0]} $\Rightarrow$ 10
+        \item \code{p = p + 2} \quad \code{p} avanza di 2 \alert{elementi}: punta a \code{v[2]} $\Rightarrow$ 30
+        \item \code{*(p + 1)} \quad l'elemento dopo, cioè \code{v[3]} $\Rightarrow$ 40 (\code{p} non si sposta)
+        \item \code{*p + 1} \quad prima leggo \code{*p} (30), poi sommo 1 $\Rightarrow$ 31
+        \item \code{p[1] = 0} \quad \code{p[1]} $\equiv$ \code{*(p + 1)} $\equiv$ \code{v[3]} $\Rightarrow$ 0
+        \item \code{p - v} \quad distanza tra i puntatori in \alert{elementi}, non in byte $\Rightarrow$ 2
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \small File completo: \code{esercizi/es05\_cosa\_stampa\_array.c}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 6 -- Swap \hfill \livello{2}}
+  \begin{block}{Testo}
+    Scrivere due funzioni che scambiano il valore di due interi:
+    \begin{itemize}
+      \item \code{void swap\_valore(int a, int b)}
+      \item \code{void swap\_indirizzo(int *a, int *b)}
+    \end{itemize}
+    Chiamarle dal \code{main} su \code{x = 3, y = 7} e stampare \code{x} e \code{y} dopo ogni chiamata.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+dopo swap_valore:    x = 3, y = 7
+dopo swap_indirizzo: x = 7, y = 3
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Domanda:} perché la prima non funziona?
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 6 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=5, lastline=18, basicstyle=\ttfamily\tiny]{es06_swap.c}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=19, basicstyle=\ttfamily\tiny]{es06_swap.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 7 -- Ordinare tre numeri \hfill \livello{2}}
+  \begin{block}{Testo}
+    Leggere tre interi e scrivere la funzione
+    \begin{center}
+      \code{void ordina3(int *a, int *b, int *c)}
+    \end{center}
+    che li riordina in modo che \code{a <= b <= c}.
+    \alert{Riusate} la funzione \code{swap} dell'esercizio precedente.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Inserisci tre interi: 9 2 5
+In ordine: 2 5 9
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Domanda:} dentro \code{ordina3} si scrive \code{swap(a, b)} oppure \code{swap(\&a, \&b)}? Perché?
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 7 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \sol[firstline=4, lastline=20, basicstyle=\ttfamily\tiny]{es07_ordina3.c}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \sol[firstline=21, basicstyle=\ttfamily\tiny]{es07_ordina3.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 8 -- Minimo e massimo \hfill \livello{2}}
+  \begin{block}{Testo}
+    Leggere 5 interi in un array. Scrivere la funzione
+    \begin{center}
+      \code{void min\_max(int v[], int n, int *min, int *max)}
+    \end{center}
+    che trova \alert{contemporaneamente} il minimo e il massimo dell'array.
+    Stampare i risultati nel \code{main}.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Inserisci 5 numeri interi: 4 -2 9 0 3
+minimo = -2, massimo = 9
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimento:} una funzione può fare \code{return} di un solo valore\dots
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 8 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=4, lastline=19, basicstyle=\ttfamily\tiny]{es08_minmax.c}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=20, basicstyle=\ttfamily\tiny]{es08_minmax.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 9 -- La mia \texttt{strlen} \hfill \livello{3}}
+  \begin{block}{Testo}
+    Senza usare \code{strlen}, scrivere due funzioni che calcolano la lunghezza di una stringa:
+    \begin{itemize}
+      \item \code{int lunghezza\_indice(char s[])} \quad scorre con l'indice \code{s[i]}
+      \item \code{int lunghezza\_puntatore(char *s)} \quad scorre con un puntatore \code{p++}
+    \end{itemize}
+    Leggere una frase (anche con spazi) e confrontare i risultati con \code{strlen}.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Scrivi una frase: ciao mondo
+indice     : 10
+puntatore  : 10
+strlen     : 10
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimento:} la differenza tra due puntatori è un numero di elementi.
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 9 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=3, lastline=23, basicstyle=\ttfamily\tiny]{es09_strlen.c}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=24, basicstyle=\ttfamily\tiny]{es09_strlen.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 10 -- Vocali e consonanti \hfill \livello{3}}
+  \begin{block}{Testo}
+    Leggere una frase e contare quante \textbf{vocali} e quante \textbf{consonanti} contiene
+    (maiuscole e minuscole; spazi, numeri e punteggiatura non contano).\\[3pt]
+    Scrivere una funzione \code{int is\_vocale(char c)} che ritorna 1 se \code{c} è una vocale, 0 altrimenti.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Scrivi una frase: Era timida Anna
+vocali = 7, consonanti = 6
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimento:} \code{c} è una lettera se \code{c >= 'a' \&\& c <= 'z'} oppure \dots
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 10 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=2, lastline=16, basicstyle=\ttfamily\tiny]{es10_vocali.c}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=17, basicstyle=\ttfamily\tiny]{es10_vocali.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 11 -- TUTTO MAIUSCOLO \hfill \livello{3}}
+  \begin{block}{Testo}
+    Scrivere la funzione \code{void maiuscolo(char *s)} che trasforma la stringa
+    \alert{sul posto} in maiuscolo, \textbf{senza} usare \code{toupper}.
+    I caratteri che non sono lettere minuscole restano uguali.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Scrivi una frase: Ciao Mondo 123!
+CIAO MONDO 123!
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimenti:}
+  \begin{itemize}
+    \item quanto vale \code{'a' - 'A'}?
+    \item la funzione è \code{void}: come fa il \code{main} a vedere la stringa modificata?
+  \end{itemize}
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 11 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \sol[firstline=3, lastline=15, basicstyle=\ttfamily\tiny]{es11_maiuscolo.c}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \sol[firstline=16, basicstyle=\ttfamily\tiny]{es11_maiuscolo.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 12 -- Invertire una stringa \hfill \livello{3}}
+  \begin{block}{Testo}
+    Scrivere la funzione \code{void inverti(char *s)} che inverte la stringa \alert{sul posto},
+    senza usare un secondo array.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Scrivi una parola: ciao
+Invertita: oaic
+\end{lstlisting}
+  \end{exampleblock}
+  \centering
+  \begin{tikzpicture}[
+      cell/.style={draw=tvgreen, fill=tvgreen!10, minimum width=0.7cm, minimum height=0.5cm, font=\scriptsize\ttfamily}]
+    \foreach \ch [count=\i from 0] in {c,i,a,o} \node[cell] (s\i) at (\i*0.7,0) {\ch};
+    \node[cell, fill=orange!25] (s4) at (4*0.7,0) {\textbackslash 0};
+    \node[font=\scriptsize\ttfamily, orange, below=0.35cm of s0] (i) {inizio};
+    \node[font=\scriptsize\ttfamily, orange, below=0.35cm of s3] (f) {fine};
+    \draw[-{Stealth}, thick, orange] (i) -- (s0);
+    \draw[-{Stealth}, thick, orange] (f) -- (s3);
+    \draw[{Stealth}-{Stealth}, thick, gray] (s0.north) to[bend left=35] node[above, font=\tiny]{scambio} (s3.north);
+  \end{tikzpicture}
+
+  \raggedright
+  \small \textbf{Suggerimento:} due puntatori, uno all'inizio e uno alla fine: scambio e mi avvicino al centro.
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 12 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=3, lastline=21, basicstyle=\ttfamily\tiny]{es12_inverti.c}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \sol[firstline=22, basicstyle=\ttfamily\tiny]{es12_inverti.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 13 -- Contare le parole \hfill \livello{3}}
+  \begin{block}{Testo}
+    Scrivere la funzione \code{int conta\_parole(const char *s)} che conta le parole di una frase.
+    Le parole sono separate da \alert{uno o più} spazi, e possono esserci spazi
+    anche all'inizio e alla fine.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Scrivi una frase:   ciao   a  tutti
+parole = 3
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimenti:}
+  \begin{itemize}
+    \item contare gli spazi e fare +1 \alert{non} funziona: perché?
+    \item usate una variabile \code{dentro} (sono dentro una parola sì/no): una parola
+          inizia quando passo da uno spazio a un carattere che non è uno spazio
+  \end{itemize}
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 13 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \sol[firstline=4, lastline=22, basicstyle=\ttfamily\tiny]{es13_conta_parole.c}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \sol[firstline=23, basicstyle=\ttfamily\tiny]{es13_conta_parole.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 14 -- Cercare un carattere \hfill \livello{3}}
+  \begin{block}{Testo}
+    Scrivere la funzione \code{char *cerca(char *s, char c)} che ritorna il
+    \alert{puntatore} alla prima occorrenza di \code{c} in \code{s}, oppure \code{NULL}
+    se \code{c} non c'è (è la \code{strchr} di \code{string.h}).\\[3pt]
+    Nel \code{main} stampare la \textbf{posizione} del carattere e il \textbf{resto della frase}.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Scrivi una frase: ciao mondo       Scrivi una frase: ciao
+Carattere da cercare: m            Carattere da cercare: z
+trovato in posizione 5             'z' non trovato
+resto della frase: mondo
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimenti:} posizione = \code{pos - buf};
+  per leggere il carattere usate \code{scanf(" \%c", \&c)} (lo spazio salta l'invio rimasto).
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 14 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \sol[firstline=4, lastline=16, basicstyle=\ttfamily\tiny]{es14_strchr.c}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \sol[firstline=17, basicstyle=\ttfamily\tiny]{es14_strchr.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 15 -- Anagrammi \hfill \livello{4}}
+  \begin{block}{Testo {\normalfont\scriptsize(prova d'esame del 14 luglio 2020)}}
+    Richiedere all'utente due parole e stampare se sono un \textbf{anagramma}
+    (cioè se una è una permutazione delle lettere dell'altra).
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+parola1: attore          parola1: pippo
+parola2: teatro          parola2: ciao
+Risultato: SI            Risultato: NO
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimenti:}
+  \begin{itemize}
+    \item se le lunghezze sono diverse, la risposta è già \code{NO}
+    \item contate quante volte compare ogni lettera: un array \code{int conta[26]}\\
+          dove \code{conta[c - 'a']} è il contatore della lettera \code{c}
+  \end{itemize}
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 15 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \sol[firstline=5, lastline=34, basicstyle=\ttfamily\tiny]{es15_anagramma.c}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \sol[firstline=35, basicstyle=\ttfamily\tiny]{es15_anagramma.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 16 -- Cifrario di Cesare \hfill \livello{4}}
+  \begin{block}{Testo}
+    Scrivere la funzione \code{void cesare(char *s, int k)} che sposta ogni lettera di
+    \code{k} posizioni nell'alfabeto, \alert{in modo circolare} (con \code{k = 3}:
+    \code{a}$\to$\code{d}, \dots, \code{x}$\to$\code{a}, \code{z}$\to$\code{c}).
+    Maiuscole e minuscole restano tali, gli altri caratteri non cambiano.\\[3pt]
+    Nel \code{main}: cifrare la frase con \code{k}, stamparla, poi \textbf{decifrarla} con \code{-k}.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Scrivi una frase: Ciao, zio Xyz!
+Chiave: 3
+Cifrata:   Fldr, clr Abc!
+Decifrata: Ciao, zio Xyz!
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Suggerimenti:} la posizione di una lettera è \code{c - 'a'}; \code{\% 26} per ricominciare
+  da capo\dots{} ma in C \code{-1 \% 26} vale \alert{\code{-1}}, non 25!
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 16 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \sol[firstline=5, lastline=26, basicstyle=\ttfamily\tiny]{es16_cesare.c}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \sol[firstline=27, basicstyle=\ttfamily\tiny]{es16_cesare.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% ---------------------------------------------------------------------
+\begin{frame}[fragile]{Esercizio 17 (bonus) -- Alfabeto farfallino \hfill \livello{4}}
+  \begin{block}{Testo {\normalfont\scriptsize(prova d'esame del 1 luglio)}}
+    Nell'alfabeto farfallino ogni vocale viene sostituita così:
+    \code{a}$\to$\code{afa}, \code{e}$\to$\code{efe}, \code{i}$\to$\code{ifi},
+    \code{o}$\to$\code{ofo}, \code{u}$\to$\code{ufu}.\\[3pt]
+    Scrivere la funzione \code{void farfallino(const char *in, char *out)} che scrive in
+    \code{out} la traduzione di \code{in}. Chiamarla nel \code{main} e stampare il risultato.
+  \end{block}
+  \begin{exampleblock}{Esempio}
+\begin{lstlisting}[style=term]
+Scrivi una frase: Alfabeto farfallino
+Afalfafabefetofo fafarfafallifinofo
+\end{lstlisting}
+  \end{exampleblock}
+  \textbf{Domande:} quanto deve essere grande \code{out} nel caso peggiore?
+  Cosa succede se dimenticate il \code{'\textbackslash 0'} finale?
+\end{frame}
+
+\ifsoluzioni
+\begin{frame}{Esercizio 17 -- Soluzione}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \sol[firstline=4, lastline=25, basicstyle=\ttfamily\tiny]{es17_farfallino.c}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \sol[firstline=26, basicstyle=\ttfamily\tiny]{es17_farfallino.c}
+    \end{column}
+  \end{columns}
+\end{frame}
+\fi
+
+% =====================================================================
+\begin{frame}{Per casa}
+  \begin{block}{Esercizi}
+    \begin{itemize}
+      \item Finite gli esercizi che non abbiamo fatto in aula
+      \item \textbf{Palindromo}: dire se una parola è palindroma (\code{radar}, \code{otto})
+            usando i due puntatori dell'esercizio 12
+      \item \textbf{Togli spazi}: \code{void togli\_spazi(char *s)} che rimuove gli spazi
+            da una stringa sul posto (\code{"c i ao"} $\to$ \code{"ciao"})
+      \item \textbf{La mia strcpy}: \code{void mia\_strcpy(char *dst, const char *src)}
+    \end{itemize}
+  \end{block}
+  \begin{block}{Per allenarsi con il terminale}
+    \scriptsize
+    unix dungeon: \url{https://github.com/rnatella/unix_dungeon}\\
+    GameShell: \url{https://github.com/phyver/GameShell}
+  \end{block}
+\end{frame}
+
+% =====================================================================
+\begin{frame}
+  \centering
+  \Huge\textcolor{tvgreen}{Domande?}
+
+  \vspace{1cm}
+  \normalsize
+  Matteo Federico\\
+  \small\url{matteo.federico@uniroma2.it}
+\end{frame}
+
+\end{document}
